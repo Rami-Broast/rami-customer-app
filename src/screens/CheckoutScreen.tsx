@@ -10,8 +10,10 @@ import { useCart } from '../cart/CartProvider';
 import { toOrderItems } from '../cart/cart';
 import { Card, LinkButton, PrimaryButton, Screen } from '../components/ui';
 import { ApplePayMark, BikeIcon, CardIcon, CashIcon, MadaMark, PinIcon, StorefrontIcon } from '../components/icons';
+import { buildInvoiceLines } from '../features/invoice/invoice';
+import { InvoiceBreakdown } from '../features/invoice/InvoiceBreakdown';
 import { useAsync } from '../hooks/useAsync';
-import { ErrorState, PressableScale, Skeleton, Toast } from '../motion';
+import { PressableScale, Skeleton, Toast } from '../motion';
 import { ORDER_TYPE, OrderType, PAYMENT_METHOD, PaymentMethod } from '../types/backend';
 import { RootStackParamList } from '../navigation/types';
 import { formatSar } from '../util/money';
@@ -96,14 +98,6 @@ export function CheckoutScreen({ route, navigation }: NativeStackScreenProps<Roo
     }
   };
 
-  const row = (label: string, value: string, bold?: boolean) => (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-      <Text style={{ color: bold ? theme.colors.text : theme.colors.textMuted, fontWeight: bold ? '800' : '400', fontSize: bold ? 17 : 15 }}>
-        {label}
-      </Text>
-      <Text style={{ color: theme.colors.text, fontWeight: bold ? '800' : '600', fontSize: bold ? 17 : 15 }}>{value}</Text>
-    </View>
-  );
 
   const typeTab = (t: OrderType, label: string, icon: (c: string) => React.ReactNode) => {
     const active = type === t;
@@ -308,27 +302,13 @@ export function CheckoutScreen({ route, navigation }: NativeStackScreenProps<Roo
           ) : null}
         </Card>
 
-        <Card>
-          <Text style={{ color: theme.colors.text, fontWeight: '800', fontSize: 16, marginBottom: 14 }}>Order total</Text>
-          {loading ? (
-            <View style={{ gap: 8 }}>
-              <Skeleton height={16} />
-              <Skeleton width="70%" height={16} />
-              <Skeleton width="50%" height={20} />
-            </View>
-          ) : error ? (
-            <ErrorState title="Couldn’t price your order" message={error.message} actionLabel="Retry" onAction={reload} />
-          ) : quote ? (
-            <>
-              {row('Subtotal', formatSar(quote.subtotalMinor))}
-              {quote.discountMinor > 0 ? row('Discount', `- ${formatSar(quote.discountMinor)}`) : null}
-              {quote.deliveryFeeMinor > 0 ? row('Delivery', formatSar(quote.deliveryFeeMinor)) : null}
-              {row('VAT (incl.)', formatSar(quote.vatMinor))}
-              <View style={{ height: 1, backgroundColor: theme.colors.border, marginVertical: 8 }} />
-              {row('Total', formatSar(quote.totalMinor), true)}
-            </>
-          ) : null}
-        </Card>
+        <InvoiceBreakdown
+          lines={buildInvoiceLines(cart)}
+          quote={quote}
+          loading={loading}
+          error={error}
+          onRetry={reload}
+        />
 
         <View style={{ gap: 10 }}>
           <Text style={{ color: theme.colors.textMuted, ...theme.type.label }}>PAYMENT METHOD</Text>
