@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { API_BASE_URL } from '../api/config';
@@ -7,6 +8,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useBranch } from '../branch/BranchProvider';
 import { BranchList, BranchPickerSheet } from '../branch/BranchPicker';
 import { useCart } from '../cart/CartProvider';
+import { AddToCartButton, useFlyToCart } from '../cart/FlyToCart';
 import { useFavorites } from '../favorites/FavoritesProvider';
 import { useOrderMode } from '../order/OrderModeProvider';
 import { Card, SectionTitle } from '../components/ui';
@@ -28,6 +30,17 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>): React.JSX.El
   const { api } = useAuth();
   const branch = useBranch();
   const { cart, count, dispatch } = useCart();
+  // Fly-to-cart: Home has no cart icon, so the token flies to the floating
+  // "View cart" pill at the bottom. An always-mounted invisible anchor marks
+  // that spot (so even the very first add — before the pill exists — animates),
+  // re-registered on focus because the shared target is also claimed by Menu.
+  const { registerCartTarget } = useFlyToCart();
+  const cartTargetRef = useRef<View>(null);
+  useFocusEffect(
+    useCallback(() => {
+      registerCartTarget(cartTargetRef.current);
+    }, [registerCartTarget]),
+  );
   const favorites = useFavorites();
   const { mode, setMode } = useOrderMode();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -107,9 +120,14 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>): React.JSX.El
           <Text numberOfLines={1} style={{ color: theme.colors.text, fontWeight: '800', fontSize: 15 }}>{p.name}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ color: theme.colors.primary, fontWeight: '900' }}>{formatSar(p.priceMinor)}</Text>
-            <PressableScale accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} onPress={() => add(p)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+            <AddToCartButton
+              accessibilityLabel={`Add ${p.name}`}
+              imageUri={resolveImageUrl(p.imageUrl, API_BASE_URL)}
+              onAdd={() => add(p)}
+              style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}
+            >
               <PlusIcon size={20} color={theme.colors.onPrimary} />
-            </PressableScale>
+            </AddToCartButton>
           </View>
         </View>
       </View>
@@ -168,7 +186,7 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>): React.JSX.El
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: count > 0 ? 112 : 24 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: count > 0 ? 72 : 20 }} showsVerticalScrollIndicator={false}>
         {header}
 
         {/* Search entry */}
@@ -259,9 +277,14 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>): React.JSX.El
                       {p.description ? <Text numberOfLines={1} style={{ color: theme.colors.textMuted, marginTop: 2 }}>{p.description}</Text> : null}
                       <Text style={{ color: theme.colors.primary, fontWeight: '900', marginTop: 4 }}>{formatSar(p.priceMinor)}</Text>
                     </View>
-                    <PressableScale accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} onPress={() => add(p)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                    <AddToCartButton
+                      accessibilityLabel={`Add ${p.name}`}
+                      imageUri={resolveImageUrl(p.imageUrl, API_BASE_URL)}
+                      onAdd={() => add(p)}
+                      style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}
+                    >
                       <PlusIcon size={20} color={theme.colors.onPrimary} />
-                    </PressableScale>
+                    </AddToCartButton>
                   </PressableScale>
                 ))}
               </View>
@@ -274,11 +297,39 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>): React.JSX.El
         )}
       </ScrollView>
 
+      {/* Where the fly-to-cart token lands: an always-mounted invisible anchor
+          over the floating pill, centred horizontally and near the bottom. */}
+      <View
+        ref={cartTargetRef}
+        collapsable={false}
+        pointerEvents="none"
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 26, height: 1 }}
+      />
+
       {count > 0 && cart.branchId === branchId ? (
-        <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 96 }}>
-          <PressableScale accessibilityRole="button" accessibilityLabel="View cart" onPress={() => navigation.navigate('Cart')} style={{ backgroundColor: theme.colors.primary, borderRadius: theme.radius.pill, paddingVertical: 16, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: theme.colors.onPrimary, fontWeight: '900', fontSize: 16 }}>View cart</Text>
-            <Text style={{ color: theme.colors.onPrimary, fontWeight: '900', fontSize: 16 }}>{count} item{count === 1 ? '' : 's'}</Text>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 12, alignItems: 'center' }}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={`View cart, ${count} item${count === 1 ? '' : 's'}`}
+            onPress={() => navigation.navigate('Cart')}
+            style={{
+              backgroundColor: theme.colors.primary,
+              borderRadius: theme.radius.pill,
+              paddingVertical: 11,
+              paddingHorizontal: 22,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              shadowColor: '#000',
+              shadowOpacity: 0.18,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: 4 },
+              elevation: 6,
+            }}
+          >
+            <Text style={{ color: theme.colors.onPrimary, fontWeight: '800', fontSize: 14 }}>View cart</Text>
+            <View style={{ width: 1, height: 14, backgroundColor: theme.colors.onPrimary, opacity: 0.4 }} />
+            <Text style={{ color: theme.colors.onPrimary, fontWeight: '800', fontSize: 14 }}>{count} item{count === 1 ? '' : 's'}</Text>
           </PressableScale>
         </View>
       ) : null}
