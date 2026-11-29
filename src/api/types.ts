@@ -54,6 +54,13 @@ export interface MenuProduct {
   unavailableUntil?: string | null;
   variants: { id: string; name: string; priceMinor: number; isDefault: boolean }[];
   modifierGroups: MenuModifierGroup[];
+  /**
+   * Marketing flag set by the owner in the admin panel: offer this item as a
+   * one-tap quick-add (a drink, a sauce) in the cart. Optional because an older
+   * backend does not send it — when the whole menu omits it, the cart falls
+   * back to suggesting any one-tap-able item (see `selectQuickAddProducts`).
+   */
+  isUpsell?: boolean;
 }
 
 export interface MenuCategory {

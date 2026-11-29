@@ -1,21 +1,55 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import type { Menu, MenuProduct } from '../api/types';
+import { useAuth } from '../auth/AuthProvider';
 import { useCart } from '../cart/CartProvider';
 import { estimatedTotalMinor } from '../cart/cart';
 import { useOrderMode } from '../order/OrderModeProvider';
 import { Card, LinkButton, PrimaryButton, Screen } from '../components/ui';
-import { EmptyState, PressableScale, QuantityStepper } from '../motion';
+import { QuickAddStrip } from '../features/upsell/QuickAddStrip';
+import { selectQuickAddProducts } from '../features/upsell/upsell';
+import { useAsync } from '../hooks/useAsync';
+import { EmptyState, PressableScale, QuantityStepper, Toast } from '../motion';
 import { RootStackParamList } from '../navigation/types';
 import { formatSar } from '../util/money';
 import { useTheme } from '../theme/theme';
 
-/** The cart: adjust quantities, remove, and go to checkout. */
+/** The cart: adjust quantities, remove, quick-add a drink/sauce, and go to checkout. */
 export function CartScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Cart'>): React.JSX.Element {
   const theme = useTheme();
+  const { api } = useAuth();
   const { cart, count, dispatch } = useCart();
   const { mode } = useOrderMode();
+  const [added, setAdded] = useState<string | null>(null);
+
+  // The branch menu, for the quick-add strip. Resolves null when the cart has
+  // no branch, so the hook runs unconditionally (rules of hooks) even though
+  // the empty-cart path renders before the list.
+  const menu = useAsync<Menu | null>(
+    () => (cart.branchId ? api.menu(cart.branchId) : Promise.resolve(null)),
+    [cart.branchId],
+  );
+  const quickAdd = menu.data ? selectQuickAddProducts(menu.data, cart) : [];
+
+  const addQuick = (product: MenuProduct): void => {
+    if (!cart.branchId) {
+      return;
+    }
+    dispatch({
+      type: 'ADD',
+      branchId: cart.branchId,
+      line: {
+        productId: product.id,
+        productName: product.name,
+        unitPriceMinor: product.priceMinor,
+        addonIds: [],
+        addonNames: [],
+      },
+    });
+    setAdded(product.name);
+  };
 
   if (count === 0) {
     return (
@@ -33,12 +67,18 @@ export function CartScreen({ navigation }: NativeStackScreenProps<RootStackParam
 
   return (
     <Screen title="Your cart" subtitle={`${count} item${count === 1 ? '' : 's'}`} onBack={() => navigation.goBack()}>
+      <Toast visible={!!added} message={`${added ?? ''} added`} tone="success" onHide={() => setAdded(null)} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8, paddingBottom: 24, gap: 10 }}>
         {cart.lines.map((line) => (
           <Card key={line.key}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '800' }}>{line.productName}</Text>
+                {line.addonNames.length > 0 ? (
+                  <Text style={{ color: theme.colors.textMuted, fontSize: 13, marginTop: 2 }}>
+                    {line.addonNames.map((a) => `+ ${a}`).join('  ')}
+                  </Text>
+                ) : null}
                 <Text style={{ color: theme.colors.textMuted, ...theme.type.caption, marginTop: 2 }}>
                   {formatSar(line.unitPriceMinor)} each
                 </Text>
@@ -63,6 +103,9 @@ export function CartScreen({ navigation }: NativeStackScreenProps<RootStackParam
             </View>
           </Card>
         ))}
+
+        {/* 1-tap upsell: drinks, sauces, sides the owner marked (isUpsell). */}
+        <QuickAddStrip title="Add something to your order" products={quickAdd} onAdd={addQuick} />
 
         <LinkButton label="+ Add more items" onPress={() => navigation.goBack()} style={{ alignSelf: 'center', marginTop: 4 }} />
       </ScrollView>
