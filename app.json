@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": false,
-    "icon": "./assets/logo.jpeg",
+    "icon": "./assets/icon.png",
     "assetBundlePatterns": ["**/*"],
     "splash": {
       "image": "./assets/logo.jpeg",
@@ -21,7 +21,7 @@
     "android": {
       "package": "com.ramibroast.customer",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo.jpeg",
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#752E2A"
       },
       "config": {
@@ -37,6 +37,18 @@
         { "locationWhenInUsePermission": "Allow Rami Broast to use your location to find your nearest branch and set your delivery address." }
       ]
     ],
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Rami Broast",
+      "shortName": "Rami Broast",
+      "description": "Order Rami Broast for pickup or delivery.",
+      "lang": "en",
+      "display": "standalone",
+      "orientation": "portrait",
+      "themeColor": "#752E2A",
+      "backgroundColor": "#752E2A",
+      "startUrl": "/"
+    },
     "extra": {
       "//": "API base URL is injected per environment; never hard-code secrets.",
       "apiBaseUrl": "https://rami-api.example.com/api/v1",
