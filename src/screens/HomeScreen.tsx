@@ -11,7 +11,7 @@ import { useCart } from '../cart/CartProvider';
 import { AddToCartButton, useFlyToCart } from '../cart/FlyToCart';
 import { useFavorites } from '../favorites/FavoritesProvider';
 import { useOrderMode } from '../order/OrderModeProvider';
-import { Card, SectionTitle } from '../components/ui';
+import { SectionTitle } from '../components/ui';
 import { BellIcon, BikeIcon, ChevronRightIcon, HeartIcon, PinIcon, PlusIcon, SearchIcon, StorefrontIcon, UserIcon } from '../components/icons';
 import { OffersCarousel } from '../features/offers/OffersCarousel';
 import { useAsync } from '../hooks/useAsync';
@@ -202,26 +202,6 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>): React.JSX.El
           {modeTab(ORDER_TYPE.DELIVERY, 'Delivery', <BikeIcon size={18} color={mode === ORDER_TYPE.DELIVERY ? theme.colors.onPrimary : theme.colors.textMuted} />, canDelivery)}
           {modeTab(ORDER_TYPE.PICKUP, 'Pickup', <StorefrontIcon size={18} color={mode === ORDER_TYPE.PICKUP ? theme.colors.onPrimary : theme.colors.textMuted} />, canPickup)}
         </View>
-
-        {/* Branch card */}
-        {branch.selected ? (
-          <View style={{ paddingHorizontal: 16 }}>
-            <Card>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <StorefrontIcon size={22} color={theme.colors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: theme.colors.text, fontWeight: '900', fontSize: 16 }}>{branch.selected.name}</Text>
-                  <Text style={{ color: theme.colors.textMuted }} numberOfLines={1}>{[branch.selected.district, branch.selected.city].filter(Boolean).join(', ')}</Text>
-                </View>
-                <PressableScale accessibilityRole="button" onPress={() => setPickerOpen(true)}>
-                  <Text style={{ color: theme.colors.primary, fontWeight: '800' }}>Change</Text>
-                </PressableScale>
-              </View>
-            </Card>
-          </View>
-        ) : null}
 
         {/* Offers */}
         {offers.length > 0 ? (
