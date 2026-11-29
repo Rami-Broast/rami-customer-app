@@ -68,7 +68,7 @@ export function CartScreen({ navigation }: NativeStackScreenProps<RootStackParam
   return (
     <Screen title="Your cart" subtitle={`${count} item${count === 1 ? '' : 's'}`} onBack={() => navigation.goBack()}>
       <Toast visible={!!added} message={`${added ?? ''} added`} tone="success" onHide={() => setAdded(null)} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8, paddingBottom: 24, gap: 10 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: 8, paddingBottom: 24, gap: 10 }}>
         {cart.lines.map((line) => (
           <Card key={line.key}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>

@@ -179,7 +179,7 @@ export function CheckoutScreen({ route, navigation }: NativeStackScreenProps<Roo
   return (
     <Screen title="Checkout" onBack={() => navigation.goBack()}>
       <Toast visible={!!placeError} message={placeError ?? ''} tone="danger" onHide={() => setPlaceError(null)} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 12 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 12 }}>
         <View
           style={{
             flexDirection: 'row',
